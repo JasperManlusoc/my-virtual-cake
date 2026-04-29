@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🎂 Birthday Cake Maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ===== CSS VARIABLES & RESET ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --pink:#F7A8C4;--pink-deep:#E8759A;--cream:#FFF8F0;--gold:#F4C842;
+  --lavender:#C9B8E8;--mint:#A8D8C8;--chocolate:#5C3317;--white:#FFFFFF;
+  --text:#2D1B3D;--text-light:#7A5F8A;--shadow:rgba(231,117,154,0.25);
+  --glass:rgba(255,255,255,0.6);--radius:20px;
+  --font-display:'Playfair Display',serif;--font-body:'DM Sans',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--cream);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ===== BACKGROUND ===== */
+.bg-decoration{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg-blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.35}
+.bg-blob:nth-child(1){width:600px;height:600px;background:var(--pink);top:-200px;right:-100px}
+.bg-blob:nth-child(2){width:400px;height:400px;background:var(--lavender);bottom:-100px;left:-100px}
+.bg-blob:nth-child(3){width:300px;height:300px;background:var(--gold);bottom:200px;right:100px}
+
+/* ===== PAGES ===== */
+.page{display:none;min-height:100vh;padding:20px}
+.page.active{display:flex;flex-direction:column;align-items:center}
+
+/* ===== HEADER ===== */
+.header{text-align:center;margin-bottom:32px}
+.header h1{font-family:var(--font-display);font-size:clamp(2rem,5vw,3.5rem);color:var(--text);line-height:1.1}
+.header h1 span{color:var(--pink-deep)}
+.header p{color:var(--text-light);margin-top:8px;font-size:1rem}
+
+/* ===== STEP INDICATOR ===== */
+.steps{display:flex;gap:8px;align-items:center;margin-bottom:28px;flex-wrap:wrap;justify-content:center}
+.step-dot{width:32px;height:32px;border-radius:50%;border:2px solid var(--pink);display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600;color:var(--pink);transition:all 0.3s;flex-shrink:0}
+.step-dot.active{background:var(--pink-deep);border-color:var(--pink-deep);color:#fff}
+.step-dot.done{background:var(--mint);border-color:var(--mint);color:#fff}
+.step-line{width:32px;height:2px;background:var(--pink);opacity:0.3;flex-shrink:0}
+
+/* ===== CARD ===== */
+.card{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid rgba(247,168,196,0.35);border-radius:var(--radius);padding:28px;width:100%;max-width:640px;box-shadow:0 8px 40px var(--shadow)}
+
+/* ===== SECTION LABEL ===== */
+.section-label{font-family:var(--font-display);font-size:1.1rem;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:'';display:block;width:4px;height:20px;background:var(--pink-deep);border-radius:2px}
+
+/* ===== TIER SELECT ===== */
+.tier-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.tier-btn{border:2px solid rgba(247,168,196,0.4);border-radius:14px;background:rgba(255,255,255,0.5);padding:12px 8px;cursor:pointer;transition:all 0.25s;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:var(--font-body)}
+.tier-btn:hover{border-color:var(--pink);transform:translateY(-2px)}
+.tier-btn.selected{border-color:var(--pink-deep);background:rgba(232,117,154,0.12);box-shadow:0 0 0 3px rgba(232,117,154,0.15)}
+.tier-btn .tier-icon{font-size:1.6rem}
+.tier-btn span{font-size:0.8rem;color:var(--text-light);font-weight:500}
+
+/* ===== COLOR PICKERS ===== */
+.color-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.color-item{display:flex;flex-direction:column;gap:6px}
+.color-item label{font-size:0.85rem;color:var(--text-light);font-weight:500}
+.color-swatches{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all 0.2s}
+.swatch:hover{transform:scale(1.15)}
+.swatch.selected{border-color:var(--text);box-shadow:0 0 0 2px white inset}
+.color-custom{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px dashed var(--pink);padding:0;overflow:hidden;background:none;flex-shrink:0}
+.color-custom input[type=color]{opacity:0;width:100%;height:100%;cursor:pointer;border:none;padding:0}
+
+/* ===== TOPPINGS ===== */
+.topping-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:20px}
+.topping-btn{border:2px solid rgba(247,168,196,0.4);border-radius:12px;background:rgba(255,255,255,0.5);padding:10px 14px;cursor:pointer;font-family:var(--font-body);font-size:0.85rem;color:var(--text);transition:all 0.25s;display:flex;align-items:center;gap:8px;text-align:left}
+.topping-btn:hover{border-color:var(--pink);background:rgba(247,168,196,0.12)}
+.topping-btn.selected{border-color:var(--pink-deep);background:rgba(232,117,154,0.15)}
+.topping-btn .emoji{font-size:1.2rem}
+
+/* ===== CANDLE INPUT ===== */
+.candle-row{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+.candle-row label{font-size:0.85rem;color:var(--text-light);font-weight:500;white-space:nowrap}
+.num-input{display:flex;align-items:center;gap:8px}
+.num-btn{width:32px;height:32px;border-radius:50%;border:2px solid var(--pink);background:none;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;color:var(--pink-deep);transition:all 0.2s;font-family:var(--font-body)}
+.num-btn:hover{background:var(--pink);color:#fff}
+.num-display{font-size:1.2rem;font-weight:700;color:var(--text);min-width:30px;text-align:center}
+
+/* ===== CAKE PREVIEW ===== */
+.cake-preview-wrap{display:flex;justify-content:center;margin-bottom:24px}
+#cakeCanvas{cursor:default}
+
+/* ===== BUTTONS ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 28px;border-radius:50px;font-family:var(--font-body);font-size:0.95rem;font-weight:600;cursor:pointer;transition:all 0.25s;border:none;text-decoration:none}
+.btn-primary{background:linear-gradient(135deg,var(--pink-deep),#c05090);color:#fff;box-shadow:0 4px 20px rgba(232,117,154,0.4)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(232,117,154,0.5)}
+.btn-secondary{background:rgba(255,255,255,0.7);color:var(--text);border:1.5px solid var(--pink)}
+.btn-secondary:hover{background:var(--pink);color:#fff}
+.btn-danger{background:rgba(255,100,100,0.12);color:#d44;border:1.5px solid rgba(255,100,100,0.3)}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+
+/* ===== STEP 2: MESSAGE TYPE ===== */
+.msg-type-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+.msg-type-btn{border:2px solid rgba(247,168,196,0.4);border-radius:16px;background:rgba(255,255,255,0.5);padding:22px 16px;cursor:pointer;transition:all 0.25s;display:flex;flex-direction:column;align-items:center;gap:10px;font-family:var(--font-body)}
+.msg-type-btn:hover{border-color:var(--pink);transform:translateY(-2px)}
+.msg-type-btn.selected{border-color:var(--pink-deep);background:rgba(232,117,154,0.12);box-shadow:0 0 0 3px rgba(232,117,154,0.15)}
+.msg-type-btn .big-icon{font-size:2.4rem}
+.msg-type-btn .title{font-weight:600;color:var(--text);font-size:0.95rem}
+.msg-type-btn .desc{font-size:0.78rem;color:var(--text-light);text-align:center}
+
+/* ===== VOICE RECORDING ===== */
+.recorder-wrap{background:rgba(255,255,255,0.4);border-radius:16px;padding:20px;margin-bottom:16px}
+.recorder-status{text-align:center;margin-bottom:16px}
+.rec-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:middle}
+.rec-dot.recording{background:#f44;animation:pulse-red 1s infinite}
+@keyframes pulse-red{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.4)}}
+.timer-display{font-size:1.8rem;font-family:var(--font-display);color:var(--text);text-align:center;margin-bottom:12px}
+.waveform{height:48px;background:rgba(247,168,196,0.15);border-radius:10px;margin-bottom:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:2px;padding:0 8px}
+.wave-bar{width:3px;height:6px;background:var(--pink);border-radius:2px;transition:height 0.1s}
+audio{width:100%;border-radius:10px;margin-top:8px}
+
+/* ===== LOVE LETTER FORM ===== */
+.letter-form{display:flex;flex-direction:column;gap:14px;margin-bottom:16px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:0.83rem;font-weight:500;color:var(--text-light)}
+.form-group input,.form-group textarea{background:rgba(255,255,255,0.7);border:1.5px solid rgba(247,168,196,0.5);border-radius:10px;padding:10px 14px;font-family:var(--font-body);font-size:0.92rem;color:var(--text);outline:none;transition:border 0.2s;resize:none}
+.form-group input:focus,.form-group textarea:focus{border-color:var(--pink-deep)}
+.char-count{font-size:0.75rem;color:var(--text-light);text-align:right}
+.letter-preview-card{background:linear-gradient(145deg,#fff9f4,#fff0f8);border:1px solid rgba(247,168,196,0.5);border-radius:14px;padding:20px 24px;font-size:0.88rem;line-height:1.8;color:var(--text);display:none;margin-top:12px;box-shadow:2px 4px 16px rgba(247,168,196,0.2)}
+.letter-preview-card .salutation{font-family:var(--font-display);font-size:1rem;margin-bottom:8px;color:var(--pink-deep)}
+.letter-preview-card .body-text{margin-bottom:12px;white-space:pre-wrap}
+.letter-preview-card .closing{font-family:var(--font-display);color:var(--pink-deep);font-style:italic}
+
+/* ===== STEP 3: SHARE ===== */
+.email-input-wrap{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.email-input-wrap input{flex:1;min-width:200px;background:rgba(255,255,255,0.7);border:1.5px solid rgba(247,168,196,0.5);border-radius:10px;padding:11px 16px;font-family:var(--font-body);font-size:0.92rem;color:var(--text);outline:none;transition:border 0.2s}
+.email-input-wrap input:focus{border-color:var(--pink-deep)}
+.share-link-box{background:rgba(255,255,255,0.55);border:1.5px dashed var(--pink);border-radius:12px;padding:14px 18px;word-break:break-all;font-size:0.8rem;color:var(--text-light);margin-bottom:14px;display:none;position:relative}
+.copy-btn{position:absolute;top:8px;right:8px;background:var(--pink-deep);color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:0.75rem;cursor:pointer;font-family:var(--font-body);transition:all 0.2s}
+.copy-btn:hover{background:#c05090}
+.share-hint{font-size:0.82rem;color:var(--text-light);text-align:center;margin-top:4px}
+
+/* ===== RECEIVER PAGE ===== */
+#receiverPage{justify-content:center;background:transparent;position:relative}
+.receiver-inner{max-width:680px;width:100%;display:flex;flex-direction:column;align-items:center;gap:20px}
+
+/* ===== BLOW DETECTOR ===== */
+.blow-section{text-align:center;padding:20px}
+.blow-hint{font-size:1.1rem;color:var(--text-light);margin-bottom:16px;animation:bounce 2s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.mic-visualizer{width:80px;height:80px;border-radius:50%;background:rgba(247,168,196,0.2);border:3px solid var(--pink);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 12px;transition:all 0.1s}
+.mic-visualizer.listening{border-color:var(--pink-deep);background:rgba(232,117,154,0.25);box-shadow:0 0 0 8px rgba(232,117,154,0.15)}
+
+/* ===== CONFETTI ===== */
+#confettiCanvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1000;display:none}
+
+/* ===== MESSAGE REVEAL ===== */
+.message-reveal{display:none;width:100%;max-width:500px;margin:0 auto}
+.voice-player-wrap{background:rgba(255,255,255,0.7);border-radius:20px;padding:24px;text-align:center;box-shadow:0 8px 40px var(--shadow)}
+.voice-player-wrap h3{font-family:var(--font-display);font-size:1.4rem;color:var(--text);margin-bottom:16px}
+.animated-letter{background:linear-gradient(145deg,#fff9f4,#fff0f8);border:2px solid rgba(247,168,196,0.4);border-radius:20px;padding:32px;box-shadow:0 8px 40px var(--shadow);font-size:0.92rem;line-height:2}
+.animated-letter .letter-salute{font-family:var(--font-display);font-size:1.3rem;color:var(--pink-deep);margin-bottom:14px;opacity:0;transform:translateY(10px);transition:all 0.6s}
+.animated-letter .letter-body{color:var(--text);white-space:pre-wrap;margin-bottom:16px;opacity:0;transition:all 0.6s 0.4s}
+.animated-letter .letter-close{font-family:var(--font-display);font-style:italic;color:var(--pink-deep);opacity:0;transition:all 0.6s 0.8s}
+.animated-letter.show .letter-salute,.animated-letter.show .letter-body,.animated-letter.show .letter-close{opacity:1;transform:translateY(0)}
+
+/* ===== CANDLE FLAME (CSS) ===== */
+.flame-svg{transform-origin:bottom center;animation:flicker 1.2s ease-in-out infinite alternate}
+@keyframes flicker{0%{transform:scaleY(1) scaleX(1) rotate(-1deg)}25%{transform:scaleY(0.95) scaleX(1.05) rotate(1.5deg)}50%{transform:scaleY(1.08) scaleX(0.95) rotate(-0.5deg)}75%{transform:scaleY(0.98) scaleX(1.03) rotate(2deg)}100%{transform:scaleY(1.05) scaleX(0.97) rotate(-2deg)}}
+
+/* ===== LOADING ===== */
+.loading-overlay{position:fixed;inset:0;background:var(--cream);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity 0.5s}
+.loading-overlay.hide{opacity:0;pointer-events:none}
+.loading-cake{font-size:4rem;animation:spin-bounce 1.5s ease-in-out infinite}
+@keyframes spin-bounce{0%,100%{transform:scale(1) rotate(0deg)}50%{transform:scale(1.2) rotate(10deg)}}
+.loading-text{font-family:var(--font-display);font-size:1.2rem;color:var(--pink-deep)}
+.loading-dots::after{content:'';animation:dots 1.5s infinite}
+@keyframes dots{0%{content:''}33%{content:'.'}66%{content:'..'}100%{content:'...'}}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:#2D1B3D;color:#fff;padding:12px 24px;border-radius:50px;font-size:0.85rem;z-index:5000;transition:transform 0.3s;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:600px){
+  .page{padding:14px}
+  .card{padding:18px}
+  .color-row{grid-template-columns:1fr}
+  .msg-type-grid{grid-template-columns:1fr 1fr}
+  .email-input-wrap{flex-direction:column}
+  .tier-options{grid-template-columns:repeat(3,1fr)}
+  .topping-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:380px){
+  .msg-type-grid{grid-template-columns:1fr}
+  .tier-options{gap:6px}
+}
+
+/* ===== PERMIT SCREEN ===== */
+.permit-screen{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:20px}
+.permit-screen .big-icon{font-size:3.5rem;animation:pulse-pink 2s infinite}
+@keyframes pulse-pink{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.permit-screen h3{font-family:var(--font-display);font-size:1.4rem;color:var(--text)}
+.permit-screen p{color:var(--text-light);font-size:0.9rem;max-width:360px}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--pink);border-radius:3px}
+
+/* ===== FOCUS ===== */
+:focus-visible{outline:2px solid var(--pink-deep);outline-offset:2px}
+
+/* ===== MISC ===== */
+.divider{height:1px;background:linear-gradient(90deg,transparent,rgba(247,168,196,0.5),transparent);margin:18px 0}
+.error-text{color:#d44;font-size:0.8rem;margin-top:4px;display:none}
+.replay-btn-wrap{text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-label="Loading">
+  <div class="loading-cake" role="img" aria-label="Birthday cake">🎂</div>
+  <div class="loading-text">Baking something magical<span class="loading-dots"></span></div>
+</div>
+
+<!-- BACKGROUND -->
+<div class="bg-decoration" aria-hidden="true">
+  <div class="bg-blob"></div><div class="bg-blob"></div><div class="bg-blob"></div>
+</div>
+
+<!-- CONFETTI CANVAS -->
+<canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+<!-- TOAST -->
+<div class="toast" id="toast" role="alert" aria-live="polite"></div>
+
+<!-- ======================== PAGE 1: CAKE BUILDER ======================== -->
+<div class="page active" id="page1" role="main">
+  <div class="header">
+    <h1>Design Your <span>Dream Cake</span> 🎂</h1>
+    <p>Craft a personalized birthday surprise, step by step</p>
+  </div>
+  <div class="steps" aria-label="Progress steps">
+    <div class="step-dot active" aria-current="step">1</div>
+    <div class="step-line"></div>
+    <div class="step-dot">2</div>
+    <div class="step-line"></div>
+    <div class="step-dot">3</div>
+  </div>
+
+  <div class="card">
+    <!-- TIERS -->
+    <div class="section-label" id="tier-label">Cake Tiers</div>
+    <div class="tier-options" role="group" aria-labelledby="tier-label">
+      <button class="tier-btn selected" data-tiers="1" aria-pressed="true" aria-label="1 tier cake">
+        <span class="tier-icon">🎂</span><span>1 Tier</span>
+      </button>
+      <button class="tier-btn" data-tiers="2" aria-pressed="false" aria-label="2 tier cake">
+        <span class="tier-icon">🎂🎂</span><span>2 Tiers</span>
+      </button>
+      <button class="tier-btn" data-tiers="3" aria-pressed="false" aria-label="3 tier cake">
+        <span class="tier-icon">🎂🎂🎂</span><span>3 Tiers</span>
+      </button>
+    </div>
+
+    <!-- COLORS -->
+    <div class="section-label" id="color-label">Colors</div>
+    <div class="color-row" role="group" aria-labelledby="color-label">
+      <div class="color-item">
+        <label>Cake Base</label>
+        <div class="color-swatches" id="baseSwatches" role="radiogroup" aria-label="Cake base color"></div>
+      </div>
+      <div class="color-item">
+        <label>Icing</label>
+        <div class="color-swatches" id="icingSwatches" role="radiogroup" aria-label="Icing color"></div>
+      </div>
+    </div>
+
+    <!-- TOPPINGS -->
+    <div class="section-label" id="toppings-label">Toppings</div>
+    <div class="topping-grid" role="group" aria-labelledby="toppings-label">
+      <button class="topping-btn" data-topping="sprinkles" aria-pressed="false"><span class="emoji">🌈</span>Sprinkles</button>
+      <button class="topping-btn" data-topping="fruits" aria-pressed="false"><span class="emoji">🍓</span>Fruits</button>
+      <button class="topping-btn" data-topping="chocolate" aria-pressed="false"><span class="emoji">🍫</span>Choc Drizzle</button>
+      <button class="topping-btn" data-topping="cream" aria-pressed="false"><span class="emoji">🍦</span>Cream Swirls</button>
+    </div>
+
+    <!-- CANDLES -->
+    <div class="section-label">Candles</div>
+    <div class="candle-row">
+      <label for="candleCount">Number of Candles (0–20):</label>
+      <div class="num-input" role="group" aria-label="Candle count">
+        <button class="num-btn" id="candleMinus" aria-label="Decrease candles">−</button>
+        <span class="num-display" id="candleCountDisplay" aria-live="polite" aria-atomic="true">5</span>
+        <button class="num-btn" id="candlePlus" aria-label="Increase candles">+</button>
+      </div>
+    </div>
+
+    <!-- CAKE PREVIEW -->
+    <div class="section-label">Preview</div>
+    <div class="cake-preview-wrap">
+      <canvas id="cakeCanvas" width="340" height="280" aria-label="Cake preview" role="img"></canvas>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="goToStep2" aria-label="Continue to message step">Next: Add Message →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== PAGE 2: MESSAGE ======================== -->
+<div class="page" id="page2">
+  <div class="header">
+    <h1>Your <span>Message</span> 💌</h1>
+    <p>Choose how you want to express your love</p>
+  </div>
+  <div class="steps" aria-label="Progress steps">
+    <div class="step-dot done">✓</div>
+    <div class="step-line"></div>
+    <div class="step-dot active" aria-current="step">2</div>
+    <div class="step-line"></div>
+    <div class="step-dot">3</div>
+  </div>
+
+  <div class="card">
+    <div class="section-label" id="msgtype-label">Choose Message Type</div>
+    <div class="msg-type-grid" role="group" aria-labelledby="msgtype-label">
+      <button class="msg-type-btn" id="voiceTypeBtn" data-type="voice" aria-pressed="false">
+        <span class="big-icon">🎙️</span>
+        <span class="title">Voice Message</span>
+        <span class="desc">Record your warm wishes</span>
+      </button>
+      <button class="msg-type-btn" id="letterTypeBtn" data-type="letter" aria-pressed="false">
+        <span class="big-icon">💌</span>
+        <span class="title">Love Letter</span>
+        <span class="desc">Write from the heart</span>
+      </button>
+    </div>
+
+    <!-- VOICE RECORDER -->
+    <div id="voiceSection" style="display:none">
+      <div class="divider"></div>
+      <div class="recorder-wrap">
+        <div class="recorder-status">
+          <span class="rec-dot" id="recDot"></span>
+          <span id="recStatus">Ready to record</span>
+        </div>
+        <div class="timer-display" id="timerDisplay">00:00</div>
+        <div class="waveform" id="waveform" aria-hidden="true">
+          <!-- Bars injected by JS -->
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="startRecBtn" aria-label="Start recording">🔴 Record</button>
+          <button class="btn btn-secondary" id="stopRecBtn" style="display:none" aria-label="Stop recording">⏹ Stop</button>
+          <button class="btn btn-secondary" id="reRecBtn" style="display:none" aria-label="Re-record">🔁 Re-record</button>
+        </div>
+        <audio id="audioPlayback" controls style="display:none;margin-top:12px" aria-label="Recorded audio playback"></audio>
+      </div>
+    </div>
+
+    <!-- LETTER FORM -->
+    <div id="letterSection" style="display:none">
+      <div class="divider"></div>
+      <div class="letter-form">
+        <div class="form-group">
+          <label for="recipientName">Recipient's Name</label>
+          <input type="text" id="recipientName" placeholder="e.g. Sarah" maxlength="50" aria-required="true"/>
+        </div>
+        <div class="form-group">
+          <label for="messageBody">Your Message</label>
+          <textarea id="messageBody" rows="5" maxlength="255" placeholder="Write your heartfelt birthday message here..." aria-required="true"></textarea>
+          <span class="char-count" id="charCount" aria-live="polite">0 / 255</span>
+        </div>
+        <div class="form-group">
+          <label for="senderName">Your Name</label>
+          <input type="text" id="senderName" placeholder="e.g. Alex" maxlength="50" aria-required="true"/>
+        </div>
+      </div>
+      <div class="letter-preview-card" id="letterPreview" aria-live="polite">
+        <div class="salutation" id="previewSalute"></div>
+        <div class="body-text" id="previewBody"></div>
+        <div class="closing" id="previewClose"></div>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top:20px">
+      <button class="btn btn-secondary" id="backToStep1" aria-label="Go back to cake design">← Back</button>
+      <button class="btn btn-primary" id="goToStep3" aria-label="Continue to share step">Next: Share →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== PAGE 3: SHARE ======================== -->
+<div class="page" id="page3">
+  <div class="header">
+    <h1>Share the <span>Magic</span> ✨</h1>
+    <p>Send your birthday creation to someone special</p>
+  </div>
+  <div class="steps" aria-label="Progress steps">
+    <div class="step-dot done">✓</div>
+    <div class="step-line"></div>
+    <div class="step-dot done">✓</div>
+    <div class="step-line"></div>
+    <div class="step-dot active" aria-current="step">3</div>
+  </div>
+
+  <div class="card">
+    <!-- Cake mini preview -->
+    <div class="cake-preview-wrap">
+      <canvas id="cakeCanvas2" width="280" height="220" aria-label="Your cake design preview" role="img"></canvas>
+    </div>
+    <div class="divider"></div>
+
+    <div class="section-label">Recipient Email (optional)</div>
+    <div class="email-input-wrap">
+      <input type="email" id="emailInput" placeholder="recipient@example.com" aria-label="Recipient email address"/>
+      <button class="btn btn-primary" id="generateLinkBtn" aria-label="Generate share link">Generate Link 🎁</button>
+    </div>
+    <div class="error-text" id="emailError">Please enter a valid email address.</div>
+
+    <div class="share-link-box" id="shareLinkBox" role="region" aria-label="Share link" aria-live="polite">
+      <span id="shareLinkText"></span>
+      <button class="copy-btn" id="copyLinkBtn" aria-label="Copy share link">Copy</button>
+    </div>
+    <p class="share-hint" id="shareHint" style="display:none">👉 Share this link with the birthday person!</p>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="backToStep2" aria-label="Go back to message step">← Back</button>
+      <button class="btn btn-primary" id="openReceiverBtn" style="display:none" aria-label="Preview the receiver experience">Preview Experience 🎉</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== RECEIVER PAGE ======================== -->
+<div class="page" id="receiverPage">
+  <div class="receiver-inner">
+    <div class="header">
+      <h1 id="receiverTitle">Someone made you a <span>Cake!</span> 🎂</h1>
+    </div>
+
+    <!-- CAKE DISPLAY -->
+    <div class="card" style="max-width:480px;padding:16px;text-align:center">
+      <canvas id="receiverCakeCanvas" width="360" height="300" aria-label="Your custom birthday cake" role="img"></canvas>
+    </div>
+
+    <!-- MIC PERMISSION REQUEST -->
+    <div class="card" id="micPermitCard" style="max-width:480px;text-align:center;display:none">
+      <div class="permit-screen">
+        <div class="big-icon" role="img" aria-label="Microphone">🎤</div>
+        <h3>Ready to blow the candles?</h3>
+        <p>We need your microphone to detect when you blow. Your audio is never recorded or stored.</p>
+        <button class="btn btn-primary" id="requestMicBtn" aria-label="Allow microphone access and blow candles">Allow Microphone 🕯️</button>
+      </div>
+    </div>
+
+    <!-- BLOW DETECTION -->
+    <div class="card" id="blowCard" style="max-width:480px;text-align:center;display:none">
+      <div class="blow-section">
+        <p class="blow-hint">💨 Blow into your microphone!</p>
+        <div class="mic-visualizer" id="micViz" role="img" aria-label="Microphone level visualizer">🎤</div>
+        <div style="height:8px;background:rgba(247,168,196,0.2);border-radius:4px;overflow:hidden;margin-bottom:12px">
+          <div id="blowBar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--pink),var(--pink-deep));border-radius:4px;transition:width 0.1s"></div>
+        </div>
+        <p style="font-size:0.82rem;color:var(--text-light)">Blow loud and long to extinguish all flames!</p>
+      </div>
+    </div>
+
+    <!-- MESSAGE REVEAL -->
+    <div class="message-reveal" id="messageReveal">
+      <!-- Voice or Letter injected here -->
+    </div>
+
+    <div class="replay-btn-wrap" id="replayWrap" style="display:none">
+      <button class="btn btn-secondary" id="replayBtn" aria-label="Replay the entire experience">🔁 Replay Experience</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUDIO: Happy Birthday (generated melody via Web Audio) -->
+<script>
+// ============================================================
+// =================== STATE MANAGEMENT =======================
+// ============================================================
+const STATE = {
+  tiers: 1,
+  baseColor: '#F5CBA7',
+  icingColor: '#F7A8C4',
+  toppings: [],
+  candles: 5,
+  messageType: null,   // 'voice' | 'letter'
+  audioBlob: null,
+  audioBase64: null,
+  letter: { recipient: '', body: '', sender: '' },
+  email: '',
+  shareLink: '',
+};
+
+// Base color presets
+const BASE_COLORS = ['#F5CBA7','#D4A76A','#F8E1C1','#C8956C','#FFD59E','#E8C4A0'];
+const ICING_COLORS = ['#F7A8C4','#C9B8E8','#A8D8C8','#FFE4B5','#FFB3C6','#E8A0BF'];
+
+// ============================================================
+// ====================== UTILITIES ===========================
+// ============================================================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => {
+    p.classList.remove('active');
+    p.setAttribute('aria-hidden', 'true');
+  });
+  const pg = document.getElementById(id);
+  pg.classList.add('active');
+  pg.removeAttribute('aria-hidden');
+  window.scrollTo(0, 0);
+}
+
+function showToast(msg, duration = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function encodeState(state) {
+  try {
+    const obj = {
+      t: state.tiers,
+      b: state.baseColor,
+      i: state.icingColor,
+      tp: state.toppings,
+      c: state.candles,
+      mt: state.messageType,
+      lt: state.letter,
+      au: state.audioBase64 || null,
+    };
+    return btoa(encodeURIComponent(JSON.stringify(obj)));
+  } catch { return ''; }
+}
+
+function decodeState(str) {
+  try {
+    const obj = JSON.parse(decodeURIComponent(atob(str)));
+    return {
+      tiers: obj.t || 1,
+      baseColor: obj.b || '#F5CBA7',
+      icingColor: obj.i || '#F7A8C4',
+      toppings: obj.tp || [],
+      candles: obj.c || 5,
+      messageType: obj.mt || null,
+      letter: obj.lt || { recipient: '', body: '', sender: '' },
+      audioBase64: obj.au || null,
+    };
+  } catch { return null; }
+}
+
+// ============================================================
+// ==================== CAKE RENDERER =========================
+// ============================================================
+function drawCake(canvas, state, flameLit = true, flameAngle = 0) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const tiers = state.tiers;
+  const base = state.baseColor;
+  const icing = state.icingColor;
+  const toppings = state.toppings;
+  const candles = state.candles;
+
+  // Tier configurations
+  const tierDefs = [
+    { w: Math.min(W*0.72, 240), h: Math.min(H*0.28, 80) },
+    { w: Math.min(W*0.52, 170), h: Math.min(H*0.22, 65) },
+    { w: Math.min(W*0.34, 115), h: Math.min(H*0.18, 52) },
+  ];
+
+  // Compute total cake height
+  let totalH = 0;
+  for (let i = 0; i < tiers; i++) totalH += tierDefs[i].h;
+  const topY = H * 0.12;
+  const bottomY = topY + totalH;
+
+  // Draw tiers from top to bottom
+  let curY = topY;
+  for (let ti = tiers - 1; ti >= 0; ti--) {
+    const def = tierDefs[ti];
+    const tx = (W - def.w) / 2;
+    const ty = curY + (tiers - 1 - ti) * 0; // unused
+    const index = tiers - 1 - ti;
+    _drawTier(ctx, tx, curY, def.w, def.h, base, icing, toppings, index === 0);
+    curY += def.h;
+  }
+
+  // Actually redraw in correct stacking order: bottom tier first
+  ctx.clearRect(0, 0, W, H);
+  curY = topY + totalH;
+  for (let ti = 0; ti < tiers; ti++) {
+    const def = tierDefs[ti];
+    curY -= def.h;
+    const tx = (W - def.w) / 2;
+    _drawTier(ctx, tx, curY, def.w, def.h, base, icing, toppings, ti === tiers - 1);
+  }
+
+  // Draw candles on top tier
+  if (candles > 0) {
+    const topDef = tierDefs[tiers - 1];
+    const topX = (W - topDef.w) / 2;
+    const tierTopY = topY;
+    _drawCandles(ctx, topX, tierTopY, topDef.w, candles, flameLit, flameAngle, W);
+  }
+}
+
+function _drawTier(ctx, x, y, w, h, base, icing, toppings, isTop) {
+  const r = Math.min(w * 0.08, 14);
+  // Body
+  _roundRect(ctx, x, y + h * 0.12, w, h * 0.88, {bl: r, br: r, tl: 0, tr: 0}, base);
+  // Icing top drip
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x + w/2, y + h * 0.14, w/2, h * 0.13, 0, 0, Math.PI * 2);
+  ctx.fillStyle = icing;
+  ctx.fill();
+  ctx.restore();
+
+  // Icing drips
+  const drips = Math.floor(w / 22);
+  for (let i = 0; i < drips; i++) {
+    const dx = x + w * 0.05 + i * (w * 0.9 / Math.max(drips - 1, 1));
+    const dripH = h * (0.12 + Math.sin(i * 2.3) * 0.06);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(dx - 5, y + h * 0.18);
+    ctx.bezierCurveTo(dx - 5, y + h * 0.18 + dripH, dx + 5, y + h * 0.18 + dripH, dx + 5, y + h * 0.18);
+    ctx.fillStyle = icing;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Toppings
+  if (toppings.includes('sprinkles')) _drawSprinkles(ctx, x, y + h * 0.2, w, h * 0.7);
+  if (toppings.includes('fruits') && isTop) _drawFruits(ctx, x, y + h * 0.05, w);
+  if (toppings.includes('chocolate')) _drawChocolateDrizzle(ctx, x, y + h * 0.1, w, h * 0.5);
+  if (toppings.includes('cream') && isTop) _drawCreamSwirls(ctx, x, y + h * 0.05, w);
+
+  // Outline
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+  ctx.lineWidth = 1.5;
+  _roundRect(ctx, x, y + h * 0.12, w, h * 0.88, {bl: r, br: r, tl: 0, tr: 0}, null, true);
+  ctx.restore();
+}
+
+function _drawSprinkles(ctx, x, y, w, h) {
+  const colors = ['#FF6B6B','#4ECDC4','#F7DC6F','#A8D8C8','#C9B8E8','#FFB3C6'];
+  for (let i = 0; i < 28; i++) {
+    const sx = x + 10 + Math.random() * (w - 20);
+    const sy = y + Math.random() * h;
+    const angle = Math.random() * Math.PI;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(angle);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(-5, -1.5, 10, 3);
+    ctx.restore();
+  }
+}
+
+function _drawFruits(ctx, x, y, w) {
+  // strawberries
+  const fruits = ['🍓','🫐','🍒'];
+  ctx.font = `${Math.max(12, w * 0.07)}px serif`;
+  const count = Math.min(4, Math.floor(w / 55));
+  for (let i = 0; i < count; i++) {
+    const fx = x + w * 0.1 + i * (w * 0.8 / Math.max(count - 1, 1));
+    ctx.fillText(fruits[i % fruits.length], fx, y + 4);
+  }
+}
+
+function _drawChocolateDrizzle(ctx, x, y, w, h) {
+  ctx.save();
+  ctx.strokeStyle = '#5C3317';
+  ctx.lineWidth = 2.5;
+  ctx.globalAlpha = 0.5;
+  for (let i = 0; i < 3; i++) {
+    const sx = x + w * (0.2 + i * 0.25);
+    ctx.beginPath();
+    ctx.moveTo(sx, y);
+    ctx.bezierCurveTo(sx + 18, y + h * 0.3, sx - 18, y + h * 0.65, sx + 10, y + h);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function _drawCreamSwirls(ctx, x, y, w) {
+  ctx.save();
+  const count = Math.min(5, Math.floor(w / 45));
+  for (let i = 0; i < count; i++) {
+    const cx2 = x + w * (0.1 + i * (0.8 / Math.max(count - 1, 1)));
+    _drawSwirl(ctx, cx2, y, 10);
+  }
+  ctx.restore();
+}
+
+function _drawSwirl(ctx, cx, cy, r) {
+  ctx.beginPath();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (let a = 0; a < Math.PI * 3; a += 0.1) {
+    const sr = r * (1 - a / (Math.PI * 3));
+    const px = cx + Math.cos(a) * sr;
+    const py = cy - a * 2.5 + Math.sin(a) * sr;
+    if (a === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function _drawCandles(ctx, tierX, tierY, tierW, count, lit, angle, canvasW) {
+  const spacing = tierW / (count + 1);
+  const cW = Math.max(5, Math.min(10, tierW / (count * 2)));
+  const cH = Math.max(20, Math.min(38, 60 / Math.sqrt(count)));
+
+  for (let i = 0; i < count; i++) {
+    const cx = tierX + spacing * (i + 1);
+    const cy = tierY;
+    // Candle body
+    const grad = ctx.createLinearGradient(cx - cW, 0, cx + cW, 0);
+    grad.addColorStop(0, '#fff9e6');
+    grad.addColorStop(1, '#f0d060');
+    ctx.fillStyle = grad;
+    ctx.fillRect(cx - cW/2, cy - cH, cW, cH);
+    // Wick
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - cH);
+    ctx.lineTo(cx, cy - cH - 6);
+    ctx.stroke();
+
+    if (lit) {
+      _drawFlame(ctx, cx, cy - cH - 6, cH * 0.55, angle + (Math.sin(i * 1.3) * 4));
+    }
+  }
+}
+
+function _drawFlame(ctx, x, y, size, angleDeg) {
+  const angle = (angleDeg * Math.PI) / 180;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle * 0.3);
+
+  // Outer flame
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-size * 0.5, -size * 0.4, -size * 0.4, -size * 0.9, 0, -size);
+  ctx.bezierCurveTo(size * 0.4, -size * 0.9, size * 0.5, -size * 0.4, 0, 0);
+  const grad1 = ctx.createRadialGradient(0, -size * 0.5, 0, 0, -size * 0.5, size * 0.7);
+  grad1.addColorStop(0, '#fff7a0');
+  grad1.addColorStop(0.4, '#ffcc44');
+  grad1.addColorStop(1, 'rgba(255,80,0,0)');
+  ctx.fillStyle = grad1;
+  ctx.fill();
+
+  // Inner core
+  ctx.beginPath();
+  ctx.moveTo(0, -2);
+  ctx.bezierCurveTo(-size * 0.18, -size * 0.35, -size * 0.12, -size * 0.65, 0, -size * 0.75);
+  ctx.bezierCurveTo(size * 0.12, -size * 0.65, size * 0.18, -size * 0.35, 0, -2);
+  ctx.fillStyle = 'rgba(255,255,200,0.9)';
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function _roundRect(ctx, x, y, w, h, r, fill, stroke) {
+  if (typeof r === 'number') r = {tl: r, tr: r, br: r, bl: r};
+  ctx.beginPath();
+  ctx.moveTo(x + r.tl, y);
+  ctx.lineTo(x + w - r.tr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+  ctx.lineTo(x + w, y + h - r.br);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+  ctx.lineTo(x + r.bl, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+  ctx.lineTo(x, y + r.tl);
+  ctx.quadraticCurveTo(x, y, x + r.tl, y);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) ctx.stroke();
+}
+
+// ============================================================
+// =================== FLAME ANIMATION ========================
+// ============================================================
+let flameAngle = 0;
+let flameAnimId = null;
+let currentFlameCanvas = null;
+let flameLit = true;
+
+function startFlameAnimation(canvas, state) {
+  currentFlameCanvas = canvas;
+  flameLit = true;
+  if (flameAnimId) cancelAnimationFrame(flameAnimId);
+
+  function loop() {
+    flameAngle += (Math.random() - 0.5) * 3;
+    flameAngle *= 0.85;
+    drawCake(canvas, state, flameLit, flameAngle);
+    flameAnimId = requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+function stopFlameAnimation() {
+  if (flameAnimId) cancelAnimationFrame(flameAnimId);
+  flameAnimId = null;
+}
+
+// Wind effect
+let windAngleTarget = 0;
+let windAngleCurrent = 0;
+
+document.addEventListener('mousemove', (e) => {
+  const cx = window.innerWidth / 2;
+  const dx = (e.clientX - cx) / cx;
+  windAngleTarget = dx * 15;
+});
+
+if (window.DeviceOrientationEvent) {
+  window.addEventListener('deviceorientation', (e) => {
+    if (e.gamma !== null) windAngleTarget = e.gamma * 0.5;
+  });
+}
+
+// Apply wind gradually
+setInterval(() => {
+  windAngleCurrent += (windAngleTarget - windAngleCurrent) * 0.15;
+  flameAngle = flameAngle * 0.7 + windAngleCurrent * 0.3;
+}, 30);
+
+// ============================================================
+// ==================== INIT COLOR SWATCHES ==================
+// ============================================================
+function initSwatches() {
+  const baseWrap = document.getElementById('baseSwatches');
+  const icingWrap = document.getElementById('icingSwatches');
+
+  BASE_COLORS.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'swatch' + (c === STATE.baseColor ? ' selected' : '');
+    btn.style.background = c;
+    btn.setAttribute('aria-label', `Base color ${i + 1}`);
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', c === STATE.baseColor ? 'true' : 'false');
+    btn.addEventListener('click', () => {
+      STATE.baseColor = c;
+      baseWrap.querySelectorAll('.swatch').forEach(s => { s.classList.remove('selected'); s.setAttribute('aria-checked','false'); });
+      btn.classList.add('selected');
+      btn.setAttribute('aria-checked','true');
+      updatePreview();
+    });
+    baseWrap.appendChild(btn);
+  });
+
+  ICING_COLORS.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'swatch' + (c === STATE.icingColor ? ' selected' : '');
+    btn.style.background = c;
+    btn.setAttribute('aria-label', `Icing color ${i + 1}`);
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', c === STATE.icingColor ? 'true' : 'false');
+    btn.addEventListener('click', () => {
+      STATE.icingColor = c;
+      icingWrap.querySelectorAll('.swatch').forEach(s => { s.classList.remove('selected'); s.setAttribute('aria-checked','false'); });
+      btn.classList.add('selected');
+      btn.setAttribute('aria-checked','true');
+      updatePreview();
+    });
+    icingWrap.appendChild(btn);
+  });
+}
+
+// ============================================================
+// ==================== PAGE 1 LOGIC ==========================
+// ============================================================
+function updatePreview() {
+  const canvas = document.getElementById('cakeCanvas');
+  drawCake(canvas, STATE, true, flameAngle);
+}
+
+// Tier buttons
+document.querySelectorAll('.tier-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    STATE.tiers = parseInt(btn.dataset.tiers);
+    document.querySelectorAll('.tier-btn').forEach(b => { b.classList.remove('selected'); b.setAttribute('aria-pressed','false'); });
+    btn.classList.add('selected');
+    btn.setAttribute('aria-pressed','true');
+    updatePreview();
+  });
+});
+
+// Topping buttons
+document.querySelectorAll('.topping-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = btn.dataset.topping;
+    if (STATE.toppings.includes(t)) {
+      STATE.toppings = STATE.toppings.filter(x => x !== t);
+      btn.classList.remove('selected');
+      btn.setAttribute('aria-pressed','false');
+    } else {
+      STATE.toppings.push(t);
+      btn.classList.add('selected');
+      btn.setAttribute('aria-pressed','true');
+    }
+    updatePreview();
+  });
+});
+
+// Candle controls
+document.getElementById('candleMinus').addEventListener('click', () => {
+  if (STATE.candles > 0) { STATE.candles--; document.getElementById('candleCountDisplay').textContent = STATE.candles; updatePreview(); }
+});
+document.getElementById('candlePlus').addEventListener('click', () => {
+  if (STATE.candles < 20) { STATE.candles++; document.getElementById('candleCountDisplay').textContent = STATE.candles; updatePreview(); }
+});
+
+document.getElementById('goToStep2').addEventListener('click', () => {
+  showPage('page2');
+  const c2 = document.getElementById('cakeCanvas');
+  drawCake(c2, STATE, true, 0);
+});
+
+// ============================================================
+// ==================== PAGE 2 LOGIC ==========================
+// ============================================================
+let mediaRecorder = null;
+let audioChunks = [];
+let recTimer = null;
+let recSeconds = 0;
+let stream = null;
+let analyserNode = null;
+let audioCtxRec = null;
+
+const waveform = document.getElementById('waveform');
+// Build wave bars
+for (let i = 0; i < 24; i++) {
+  const bar = document.createElement('div');
+  bar.className = 'wave-bar';
+  waveform.appendChild(bar);
+}
+
+document.getElementById('voiceTypeBtn').addEventListener('click', () => {
+  STATE.messageType = 'voice';
+  document.getElementById('voiceTypeBtn').classList.add('selected');
+  document.getElementById('voiceTypeBtn').setAttribute('aria-pressed','true');
+  document.getElementById('letterTypeBtn').classList.remove('selected');
+  document.getElementById('letterTypeBtn').setAttribute('aria-pressed','false');
+  document.getElementById('voiceSection').style.display = 'block';
+  document.getElementById('letterSection').style.display = 'none';
+});
+
+document.getElementById('letterTypeBtn').addEventListener('click', () => {
+  STATE.messageType = 'letter';
+  document.getElementById('letterTypeBtn').classList.add('selected');
+  document.getElementById('letterTypeBtn').setAttribute('aria-pressed','true');
+  document.getElementById('voiceTypeBtn').classList.remove('selected');
+  document.getElementById('voiceTypeBtn').setAttribute('aria-pressed','false');
+  document.getElementById('letterSection').style.display = 'block';
+  document.getElementById('voiceSection').style.display = 'none';
+});
+
+// Voice Recording
+document.getElementById('startRecBtn').addEventListener('click', async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioCtxRec = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtxRec.createMediaStreamSource(stream);
+    analyserNode = audioCtxRec.createAnalyser();
+    analyserNode.fftSize = 64;
+    src.connect(analyserNode);
+
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(audioChunks, { type: 'audio/webm' });
+      STATE.audioBlob = blob;
+      const url = URL.createObjectURL(blob);
+      const audio = document.getElementById('audioPlayback');
+      audio.src = url;
+      audio.style.display = 'block';
+      document.getElementById('reRecBtn').style.display = 'inline-flex';
+      // Convert to base64 for URL encoding (small recordings only)
+      const reader = new FileReader();
+      reader.onloadend = () => { STATE.audioBase64 = reader.result; };
+      reader.readAsDataURL(blob);
+    };
+    mediaRecorder.start();
+    recSeconds = 0;
+    document.getElementById('recDot').classList.add('recording');
+    document.getElementById('recStatus').textContent = 'Recording...';
+    document.getElementById('startRecBtn').style.display = 'none';
+    document.getElementById('stopRecBtn').style.display = 'inline-flex';
+    document.getElementById('audioPlayback').style.display = 'none';
+    document.getElementById('reRecBtn').style.display = 'none';
+
+    recTimer = setInterval(() => {
+      recSeconds++;
+      const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+      const s = String(recSeconds % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+      if (recSeconds >= 60) stopRecording();
+      // Animate waveform
+      animateWaveform();
+    }, 1000);
+    animateWaveformContinuous();
+  } catch (err) {
+    showToast('Microphone access denied. Please allow microphone permissions.');
+  }
+});
+
+function animateWaveformContinuous() {
+  if (!analyserNode) return;
+  const bars = waveform.querySelectorAll('.wave-bar');
+  const data = new Uint8Array(analyserNode.frequencyBinCount);
+  function loop() {
+    if (!analyserNode) return;
+    analyserNode.getByteFrequencyData(data);
+    bars.forEach((bar, i) => {
+      const v = data[i % data.length] / 255;
+      bar.style.height = `${6 + v * 36}px`;
+      bar.style.background = `hsl(${330 + v * 30}, 80%, 60%)`;
+    });
+    if (mediaRecorder && mediaRecorder.state === 'recording') requestAnimationFrame(loop);
+    else bars.forEach(b => { b.style.height = '6px'; b.style.background = 'var(--pink)'; });
+  }
+  loop();
+}
+
+function animateWaveform() {}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  clearInterval(recTimer);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (audioCtxRec) audioCtxRec.close().catch(() => {});
+  analyserNode = null;
+  audioCtxRec = null;
+  document.getElementById('recDot').classList.remove('recording');
+  document.getElementById('recStatus').textContent = 'Recording complete!';
+  document.getElementById('stopRecBtn').style.display = 'none';
+}
+
+document.getElementById('stopRecBtn').addEventListener('click', stopRecording);
+
+document.getElementById('reRecBtn').addEventListener('click', () => {
+  STATE.audioBlob = null;
+  STATE.audioBase64 = null;
+  document.getElementById('audioPlayback').style.display = 'none';
+  document.getElementById('audioPlayback').src = '';
+  document.getElementById('reRecBtn').style.display = 'none';
+  document.getElementById('startRecBtn').style.display = 'inline-flex';
+  document.getElementById('recDot').classList.remove('recording');
+  document.getElementById('recStatus').textContent = 'Ready to record';
+  document.getElementById('timerDisplay').textContent = '00:00';
+  const bars = waveform.querySelectorAll('.wave-bar');
+  bars.forEach(b => { b.style.height = '6px'; });
+});
+
+// Letter form
+document.getElementById('messageBody').addEventListener('input', function() {
+  const len = this.value.length;
+  document.getElementById('charCount').textContent = `${len} / 255`;
+  updateLetterPreview();
+});
+document.getElementById('recipientName').addEventListener('input', updateLetterPreview);
+document.getElementById('senderName').addEventListener('input', updateLetterPreview);
+
+function updateLetterPreview() {
+  const r = document.getElementById('recipientName').value;
+  const b = document.getElementById('messageBody').value;
+  const s = document.getElementById('senderName').value;
+  STATE.letter = { recipient: r, body: b, sender: s };
+  const preview = document.getElementById('letterPreview');
+  if (r || b || s) {
+    preview.style.display = 'block';
+    document.getElementById('previewSalute').textContent = `Dear ${r || '...'},`;
+    document.getElementById('previewBody').textContent = b || '...';
+    document.getElementById('previewClose').textContent = `Loving dearly,\n${s || '...'}`;
+  } else {
+    preview.style.display = 'none';
+  }
+}
+
+document.getElementById('backToStep1').addEventListener('click', () => showPage('page1'));
+
+document.getElementById('goToStep3').addEventListener('click', () => {
+  if (!STATE.messageType) { showToast('Please choose a message type first!'); return; }
+  if (STATE.messageType === 'voice' && !STATE.audioBlob) { showToast('Please record a voice message!'); return; }
+  if (STATE.messageType === 'letter') {
+    if (!STATE.letter.recipient || !STATE.letter.body || !STATE.letter.sender) {
+      showToast('Please fill in all letter fields!'); return;
+    }
+  }
+  showPage('page3');
+  const c2 = document.getElementById('cakeCanvas2');
+  drawCake(c2, STATE, true, 0);
+});
+
+// ============================================================
+// ==================== PAGE 3 LOGIC ==========================
+// ============================================================
+document.getElementById('backToStep2').addEventListener('click', () => showPage('page2'));
+
+function validateEmail(email) {
+  return !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+document.getElementById('generateLinkBtn').addEventListener('click', () => {
+  const email = document.getElementById('emailInput').value.trim();
+  if (email && !validateEmail(email)) {
+    document.getElementById('emailError').style.display = 'block';
+    return;
+  }
+  document.getElementById('emailError').style.display = 'none';
+  STATE.email = email;
+
+  const encoded = encodeState(STATE);
+  const url = `${window.location.href.split('?')[0]}?cake=${encoded}`;
+  STATE.shareLink = url;
+
+  const box = document.getElementById('shareLinkBox');
+  document.getElementById('shareLinkText').textContent = url;
+  box.style.display = 'block';
+  document.getElementById('shareHint').style.display = 'block';
+  document.getElementById('openReceiverBtn').style.display = 'inline-flex';
+
+  // Save to localStorage too
+  localStorage.setItem('cakeState', encoded);
+  showToast('🎁 Share link generated!');
+});
+
+document.getElementById('copyLinkBtn').addEventListener('click', () => {
+  const link = document.getElementById('shareLinkText').textContent;
+  navigator.clipboard.writeText(link).then(() => showToast('✅ Link copied!')).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = link;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('✅ Link copied!');
+  });
+});
+
+document.getElementById('openReceiverBtn').addEventListener('click', () => {
+  const encoded = encodeState(STATE);
+  window.open(`${window.location.href.split('?')[0]}?cake=${encoded}`, '_blank');
+});
+
+// ============================================================
+// =================== RECEIVER PAGE ==========================
+// ============================================================
+let receiverState = null;
+let candlesLit = true;
+let micStream = null;
+let blowAudioCtx = null;
+let blowAnalyser = null;
+let blowDetectId = null;
+
+function initReceiverPage(state) {
+  receiverState = state;
+  showPage('receiverPage');
+
+  // Render cake with flames
+  const canvas = document.getElementById('receiverCakeCanvas');
+  startFlameAnimation(canvas, state);
+
+  // Play happy birthday
+  setTimeout(() => playHappyBirthday(), 800);
+
+  // Show mic permission card
+  setTimeout(() => {
+    document.getElementById('micPermitCard').style.display = 'block';
+  }, 1500);
+}
+
+document.getElementById('requestMicBtn').addEventListener('click', async () => {
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    document.getElementById('micPermitCard').style.display = 'none';
+    document.getElementById('blowCard').style.display = 'block';
+    startBlowDetection(micStream);
+  } catch (err) {
+    showToast('Microphone access needed to blow candles. Try the replay button.', 4000);
+    document.getElementById('micPermitCard').style.display = 'none';
+    // Allow skip - just show message reveal after delay
+    setTimeout(() => revealMessage(), 3000);
+  }
+});
+
+function startBlowDetection(stream) {
+  blowAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = blowAudioCtx.createMediaStreamSource(stream);
+  blowAnalyser = blowAudioCtx.createAnalyser();
+  blowAnalyser.fftSize = 256;
+  src.connect(blowAnalyser);
+
+  const data = new Uint8Array(blowAnalyser.frequencyBinCount);
+  let blowFrames = 0;
+  const BLOW_THRESHOLD = 180; // high volume
+  const FRAMES_NEEDED = 8;
+
+  const viz = document.getElementById('micViz');
+  const bar = document.getElementById('blowBar');
+  viz.classList.add('listening');
+
+  function detect() {
+    blowAnalyser.getByteFrequencyData(data);
+    const avg = data.reduce((a, b) => a + b, 0) / data.length;
+    const pct = Math.min(100, (avg / 128) * 100);
+    bar.style.width = pct + '%';
+
+    if (avg > BLOW_THRESHOLD) {
+      blowFrames++;
+      viz.textContent = '💨';
+    } else {
+      blowFrames = Math.max(0, blowFrames - 1);
+      viz.textContent = '🎤';
+    }
+
+    if (blowFrames >= FRAMES_NEEDED) {
+      // Blow detected!
+      onCandlesBlown();
+      return;
+    }
+    blowDetectId = requestAnimationFrame(detect);
+  }
+  detect();
+}
+
+function onCandlesBlown() {
+  if (blowDetectId) cancelAnimationFrame(blowDetectId);
+  if (micStream) micStream.getTracks().forEach(t => t.stop());
+  if (blowAudioCtx) blowAudioCtx.close().catch(() => {});
+
+  // Stop flames
+  flameLit = false;
+  stopFlameAnimation();
+  const canvas = document.getElementById('receiverCakeCanvas');
+  drawCake(canvas, receiverState, false, 0);
+
+  document.getElementById('blowCard').style.display = 'none';
+
+  // Play extinguish sound
+  playExtinguishSound();
+
+  // Confetti!
+  setTimeout(() => {
+    triggerConfetti();
+    revealMessage();
+    document.getElementById('replayWrap').style.display = 'block';
+  }, 500);
+}
+
+function revealMessage() {
+  const reveal = document.getElementById('messageReveal');
+  reveal.style.display = 'block';
+
+  if (receiverState.messageType === 'voice' && receiverState.audioBase64) {
+    reveal.innerHTML = `
+      <div class="voice-player-wrap card">
+        <h3>🎙️ A message for you!</h3>
+        <audio controls src="${receiverState.audioBase64}" style="width:100%"></audio>
+      </div>`;
+  } else if (receiverState.messageType === 'letter') {
+    const { recipient, body, sender } = receiverState.letter;
+    reveal.innerHTML = `
+      <div class="animated-letter card" id="animLetter">
+        <div class="letter-salute">Dear ${escapeHtml(recipient)},</div>
+        <div class="letter-body">${escapeHtml(body)}</div>
+        <div class="letter-close">Loving dearly,<br>${escapeHtml(sender)}</div>
+      </div>`;
+    setTimeout(() => {
+      document.getElementById('animLetter').classList.add('show');
+    }, 100);
+  } else {
+    reveal.innerHTML = `<div class="card" style="text-align:center"><p style="font-size:1.1rem;color:var(--pink-deep)">🎂 Happy Birthday! 🎂</p></div>`;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\n/g,'<br>');
+}
+
+document.getElementById('replayBtn').addEventListener('click', () => {
+  stopFlameAnimation();
+  if (blowDetectId) cancelAnimationFrame(blowDetectId);
+
+  document.getElementById('micPermitCard').style.display = 'none';
+  document.getElementById('blowCard').style.display = 'none';
+  document.getElementById('messageReveal').style.display = 'none';
+  document.getElementById('messageReveal').innerHTML = '';
+  document.getElementById('replayWrap').style.display = 'none';
+  document.getElementById('confettiCanvas').style.display = 'none';
+
+  flameLit = true;
+  initReceiverPage(receiverState);
+});
+
+// ============================================================
+// =================== CONFETTI ===============================
+// ============================================================
+function triggerConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  canvas.style.display = 'block';
+  const ctx = canvas.getContext('2d');
+
+  const colors = ['#F7A8C4','#C9B8E8','#A8D8C8','#F4C842','#FFB3C6','#E8759A','#fff'];
+  const pieces = [];
+  for (let i = 0; i < 180; i++) {
+    pieces.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * -canvas.height * 0.5,
+      w: 6 + Math.random() * 10,
+      h: 4 + Math.random() * 8,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vx: (Math.random() - 0.5) * 4,
+      vy: 2 + Math.random() * 4,
+      angle: Math.random() * 360,
+      va: (Math.random() - 0.5) * 6,
+      life: 1
+    });
+  }
+
+  let frame = 0;
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    pieces.forEach(p => {
+      if (p.y > canvas.height + 20) return;
+      alive = true;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.08;
+      p.angle += p.va;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.angle * Math.PI) / 180);
+      ctx.globalAlpha = Math.max(0, 1 - p.y / canvas.height);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    frame++;
+    if (alive && frame < 300) requestAnimationFrame(loop);
+    else { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.style.display = 'none'; }
+  }
+  loop();
+}
+
+// ============================================================
+// =================== WEB AUDIO MUSIC ========================
+// ============================================================
+let bgMusicOsc = null;
+let bgMusicCtx = null;
+
+function playHappyBirthday() {
+  try {
+    bgMusicCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [
+      // Happy Birthday in C major (MIDI-style)
+      [261.63,0.35],[261.63,0.1],[293.66,0.45],[261.63,0.45],[349.23,0.45],[329.63,0.9],
+      [261.63,0.35],[261.63,0.1],[293.66,0.45],[261.63,0.45],[392.00,0.45],[349.23,0.9],
+      [261.63,0.35],[261.63,0.1],[523.25,0.45],[440.00,0.45],[349.23,0.45],[329.63,0.45],[293.66,0.9],
+      [466.16,0.35],[466.16,0.1],[440.00,0.45],[349.23,0.45],[392.00,0.45],[349.23,1.2],
+    ];
+
+    let t = bgMusicCtx.currentTime + 0.1;
+    notes.forEach(([freq, dur]) => {
+      const osc = bgMusicCtx.createOscillator();
+      const gain = bgMusicCtx.createGain();
+      osc.connect(gain);
+      gain.connect(bgMusicCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.18, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur - 0.02);
+      osc.start(t);
+      osc.stop(t + dur);
+      t += dur;
+    });
+  } catch(e) { /* Audio not available */ }
+}
+
+function playExtinguishSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.max(0, 1 - i / data.length) * 0.3;
+    }
+    const src = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 800;
+    src.buffer = buf;
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0.4, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+    src.start();
+  } catch(e) {}
+}
+
+// ============================================================
+// =================== INIT ===================================
+// ============================================================
+function init() {
+  initSwatches();
+  updatePreview();
+
+  // Check URL for receiver mode
+  const params = new URLSearchParams(window.location.search);
+  const cakeParam = params.get('cake');
+  if (cakeParam) {
+    const decoded = decodeState(cakeParam);
+    if (decoded) {
+      Object.assign(STATE, decoded);
+      setTimeout(() => {
+        document.getElementById('loadingOverlay').classList.add('hide');
+        initReceiverPage(decoded);
+      }, 1800);
+      return;
+    }
+  }
+
+  // Check localStorage fallback
+  const saved = localStorage.getItem('cakeState');
+  // (only use if URL says so — don't auto-load saved state in builder)
+
+  setTimeout(() => {
+    document.getElementById('loadingOverlay').classList.add('hide');
+  }, 1200);
+}
+
+// Wait for fonts
+document.fonts.ready.then(init).catch(init);
+
+// Handle resize for confetti
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('confettiCanvas');
+  if (canvas.style.display !== 'none') {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+});
+</script>
+</body>
+</html>
