@@ -519,33 +519,51 @@ function showToast(msg, duration = 2500) {
   setTimeout(() => t.classList.remove('show'), duration);
 }
 
-function encodeState(state) {
-  try {
-    const obj = {
-      t: state.tiers,
-      b: state.baseColor,
-      i: state.icingColor,
-      tp: state.toppings,
-      c: state.candles,
-      mt: state.messageType,
-      lt: state.letter,
-      au: state.audioBase64 || null,
-    };
-    return btoa(encodeURIComponent(JSON.stringify(obj)));
-  } catch { return ''; }
+// ── Short-link system ──────────────────────────────────────────
+// Entire state (including audio) lives in localStorage.
+// The URL only carries a compact 8-char random ID: ?c=xxxxxxxx
+// This keeps share links tiny regardless of message size.
+
+function generateId() {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  return Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 }
 
-function decodeState(str) {
+function saveStateToStorage(state) {
+  const id = generateId();
+  const payload = {
+    t:  state.tiers,
+    b:  state.baseColor,
+    i:  state.icingColor,
+    tp: state.toppings,
+    c:  state.candles,
+    mt: state.messageType,
+    lt: state.letter,
+    au: state.audioBase64 || null,
+  };
+  // Clean up old cake entries (keep storage tidy)
   try {
-    const obj = JSON.parse(decodeURIComponent(atob(str)));
+    Object.keys(localStorage)
+      .filter(k => k.startsWith('cake_'))
+      .forEach(k => localStorage.removeItem(k));
+  } catch {}
+  localStorage.setItem('cake_' + id, JSON.stringify(payload));
+  return id;
+}
+
+function loadStateFromStorage(id) {
+  try {
+    const raw = localStorage.getItem('cake_' + id);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
     return {
-      tiers: obj.t || 1,
-      baseColor: obj.b || '#F5CBA7',
-      icingColor: obj.i || '#F7A8C4',
-      toppings: obj.tp || [],
-      candles: obj.c || 5,
+      tiers:       obj.t  || 1,
+      baseColor:   obj.b  || '#F5CBA7',
+      icingColor:  obj.i  || '#F7A8C4',
+      toppings:    obj.tp || [],
+      candles:     obj.c  || 5,
       messageType: obj.mt || null,
-      letter: obj.lt || { recipient: '', body: '', sender: '' },
+      letter:      obj.lt || { recipient: '', body: '', sender: '' },
       audioBase64: obj.au || null,
     };
   } catch { return null; }
@@ -1124,9 +1142,12 @@ document.getElementById('generateLinkBtn').addEventListener('click', () => {
   document.getElementById('emailError').style.display = 'none';
   STATE.email = email;
 
-  const encoded = encodeState(STATE);
-  const url = `${window.location.href.split('?')[0]}?cake=${encoded}`;
+  // Store full state in localStorage, get back a tiny 8-char ID
+  const id  = saveStateToStorage(STATE);
+  const base = window.location.href.split('?')[0];
+  const url  = `${base}?c=${id}`;
   STATE.shareLink = url;
+  STATE._shareId  = id;
 
   const box = document.getElementById('shareLinkBox');
   document.getElementById('shareLinkText').textContent = url;
@@ -1134,8 +1155,6 @@ document.getElementById('generateLinkBtn').addEventListener('click', () => {
   document.getElementById('shareHint').style.display = 'block';
   document.getElementById('openReceiverBtn').style.display = 'inline-flex';
 
-  // Save to localStorage too
-  localStorage.setItem('cakeState', encoded);
   showToast('🎁 Share link generated!');
 });
 
@@ -1154,8 +1173,7 @@ document.getElementById('copyLinkBtn').addEventListener('click', () => {
 });
 
 document.getElementById('openReceiverBtn').addEventListener('click', () => {
-  const encoded = encodeState(STATE);
-  window.open(`${window.location.href.split('?')[0]}?cake=${encoded}`, '_blank');
+  window.open(STATE.shareLink, '_blank');
 });
 
 // ============================================================
@@ -1426,11 +1444,11 @@ function init() {
   initSwatches();
   updatePreview();
 
-  // Check URL for receiver mode
-  const params = new URLSearchParams(window.location.search);
-  const cakeParam = params.get('cake');
-  if (cakeParam) {
-    const decoded = decodeState(cakeParam);
+  // Check URL for receiver mode — only a short 8-char ID in ?c=
+  const params   = new URLSearchParams(window.location.search);
+  const cakeId   = params.get('c');
+  if (cakeId) {
+    const decoded = loadStateFromStorage(cakeId);
     if (decoded) {
       Object.assign(STATE, decoded);
       setTimeout(() => {
@@ -1439,11 +1457,13 @@ function init() {
       }, 1800);
       return;
     }
+    // ID not found in this browser's localStorage — show friendly error
+    setTimeout(() => {
+      document.getElementById('loadingOverlay').classList.add('hide');
+      showToast('🎂 Link expired or opened on a different device. Ask the sender to reshare!', 5000);
+    }, 1200);
+    return;
   }
-
-  // Check localStorage fallback
-  const saved = localStorage.getItem('cakeState');
-  // (only use if URL says so — don't auto-load saved state in builder)
 
   setTimeout(() => {
     document.getElementById('loadingOverlay').classList.add('hide');
